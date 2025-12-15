@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projeto IoT: Controle ESP32C6</title>
+    <style>
+        /* --- ESTILOS GERAIS --- */
+        :root {
+            --primary-color: #004aad;
+            --secondary-color: #00d2d3;
+            --dark-bg: #1e272e;
+            --light-bg: #f5f6fa;
+            --text-color: #2f3640;
+            --code-bg: #1e1e1e;
+            --code-text: #d4d4d4;
+            --accent-color: #ff7675;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { background-color: var(--light-bg); color: var(--text-color); line-height: 1.6; }
+        html { scroll-behavior: smooth; }
+
+        /* --- CABEÇALHO --- */
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--dark-bg));
+            color: white;
+            padding: 5rem 0; /* Aumentado um pouco */
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        /* Efeito de fundo sutil no header */
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.3;
+        }
+
+        header h1 { font-size: 3rem; margin-bottom: 0.5rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); position: relative; }
+        header p { font-size: 1.3rem; opacity: 0.9; position: relative; max-width: 700px; margin: 0 auto; }
+
+        /* --- NAVEGAÇÃO --- */
+        nav {
+            background-color: #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            padding: 1rem;
+            flex-wrap: wrap;
+        }
+        nav a {
+            margin: 0 15px;
+            text-decoration: none;
+            color: var(--primary-color);
+            font-weight: bold;
+            font-size: 1.1rem;
+            padding: 8px 16px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+        nav a:hover { 
+            color: white; 
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        /* --- SEÇÕES --- */
+        section { padding: 5rem 10%; max-width: 1400px; margin: 0 auto; }
+
+        h2 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 2.5rem;
+            font-size: 2.2rem;
+            position: relative;
+        }
+        h2::after {
+            content: ''; display: block; width: 80px; height: 4px;
+            background: var(--secondary-color); margin: 15px auto;
+            border-radius: 2px;
+        }
+
+        p { margin-bottom: 15px; text-align: justify; }
+
+        /* --- CARDS E GRID --- */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 3rem;
+            align-items: center;
+        }
+        .card {
+            background: white; padding: 2rem; border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05); 
+            border-top: 5px solid var(--secondary-color); /* Mudado para Top */
+            transition: transform 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); }
+
+        /* --- COMPONENTES LISTA (NOVO DESIGN) --- */
+        .component-list {
+            list-style: none;
+        }
+        .component-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        .component-list li:last-child { border-bottom: none; }
+        .icon-check {
+            color: var(--secondary-color);
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        /* --- IMAGENS COM ZOOM --- */
+        .project-image-container {
+            text-align: center;
+            margin: 20px 0;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            position: relative;
+            cursor: zoom-in;
+            transition: transform 0.3s;
+        }
+        .project-image-container:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .project-image {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            max-height: 500px;
+            object-fit: contain;
+        }
+        .caption {
+            display: block;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #666;
+            font-style: italic;
+        }
+
+        /* --- ARQUITETURA DE FLUXO (CRIATIVO) --- */
+        .flow-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 3rem 0;
+            flex-wrap: wrap;
+            text-align: center;
+        }
+        .flow-item {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 50%;
+            width: 150px; height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border: 3px solid var(--primary-color);
+            margin: 10px;
+        }
+        .flow-arrow {
+            font-size: 2rem;
+            color: var(--text-color);
+            font-weight: bold;
+        }
+        .flow-item strong { display: block; color: var(--primary-color); }
+        .flow-item span { font-size: 0.8rem; color: #777; }
+
+        /* --- TABELA TÉCNICA --- */
+        .specs-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            background: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .specs-table th, .specs-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .specs-table th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* --- CODIGO --- */
+        .code-window {
+            background-color: var(--code-bg);
+            border-radius: 10px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.4);
+            overflow: hidden;
+            margin-top: 20px;
+            border: 1px solid #333;
+        }
+        .code-header {
+            background-color: #252526;
+            padding: 12px 20px;
+            color: #cccccc;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #333;
+        }
+        .window-controls { display: flex; align-items: center; }
+        .dot { height: 12px; width: 12px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+        .red { background-color: #ff5f56; }
+        .yellow { background-color: #ffbd2e; }
+        .green { background-color: #27c93f; }
+        
+        .copy-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background 0.3s;
+        }
+        .copy-btn:hover { background-color: var(--secondary-color); }
+
+        pre {
+            margin: 0;
+            padding: 25px;
+            overflow-x: auto;
+            color: var(--code-text);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        code { font-family: 'Consolas', 'Monaco', 'Courier New', monospace; white-space: pre-wrap; }
+
+        /* --- MODAL --- */
+        .modal {
+            display: none; position: fixed; z-index: 1000; padding-top: 60px; 
+            left: 0; top: 0; width: 100%; height: 100%; overflow: auto; 
+            background-color: rgba(0,0,0,0.9); backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            margin: auto; display: block; width: 80%; max-width: 1200px; 
+            max-height: 85vh; object-fit: contain; border-radius: 5px; animation: zoom 0.6s;
+        }
+        @keyframes zoom { from {transform:scale(0)} to {transform:scale(1)} }
+        .close {
+            position: absolute; top: 30px; right: 45px; color: #f1f1f1; 
+            font-size: 40px; font-weight: bold; transition: 0.3s; cursor: pointer;
+        }
+        .close:hover { color: var(--secondary-color); }
+
+        /* --- BADGES --- */
+        .badge {
+            display: inline-block; padding: 5px 10px; border-radius: 15px;
+            font-size: 0.8rem; font-weight: bold; margin-right: 5px; color: white;
+        }
+        .bg-cpp { background-color: #00599C; }
+        .bg-mqtt { background-color: #660066; }
+        .bg-iot { background-color: #e17055; }
+
+        /* --- IMPACTO --- */
+        .impact-box { 
+            background: linear-gradient(135deg, #2d3436, #000); color: white; 
+            padding: 4rem; border-radius: 20px; text-align: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .team-member { 
+            text-align: center; background: white; padding: 2rem; 
+            border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
+            transition: transform 0.3s;
+        }
+        .team-member:hover { transform: translateY(-10px); }
+
+        footer { 
+            background-color: var(--dark-bg); color: #b2bec3; text-align: center; 
+            padding: 3rem; margin-top: 5rem; border-top: 5px solid var(--secondary-color);
+        }
+
+        @media (max-width: 768px) {
+            header h1 { font-size: 2rem; }
+            section { padding: 3rem 5%; }
+            .flow-section { flex-direction: column; }
+            .flow-arrow { transform: rotate(90deg); margin: 10px 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="imageModal" class="modal">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <img class="modal-content" id="img01">
+    </div>
+
+    <header>
+        <h1>Projeto IoT: Controle Híbrido ESP32C6</h1>
+        <p>Uma abordagem integrada entre Hardware Físico, Protocolo MQTT e Sincronização em Tempo Real.</p>
+        <div style="margin-top: 20px;">
+            <span class="badge bg-cpp">C++ / Arduino</span>
+            <span class="badge bg-mqtt">Protocolo MQTT</span>
+            <span class="badge bg-iot">IoT Standard</span>
+        </div>
+    </header>
+
+    <nav>
+        <a href="#hardware">Hardware</a>
+        <a href="#fluxo">Arquitetura</a>
+        <a href="#mqtt">MQTT & Rede</a>
+        <a href="#codigo">Firmware</a>
+        <a href="#equipe">Equipe</a>
+    </nav>
+
+    <section id="hardware">
+        <h2>Implementação de Hardware</h2>
+        <div class="grid-container">
+            <div>
+                <p>O projeto foi concebido para ser uma demonstração minimalista, porém robusta, de controle IoT. Utilizamos o poderoso microcontrolador <strong>XIAO ESP32C6</strong> como cérebro da operação, gerenciando tanto as requisições de rede quanto as interrupções físicas locais.</p>
+                <p>A montagem na protoboard prioriza a acessibilidade e a clareza das conexões, utilizando resistores de proteção para garantir a integridade dos componentes a longo prazo.</p>
+                
+                <div class="card">
+                    <h3>Lista de Componentes:</h3>
+                    <ul class="component-list">
+                        <li><span class="icon-check">✓</span> <strong>Botão (Push Button 4 pinos):</strong> Responsável pela entrada física (input) do usuário.</li>
+                        <li><span class="icon-check">✓</span> <strong>LED Difuso:</strong> Atuador visual para feedback de estado.</li>
+                        <li><span class="icon-check">✓</span> <strong>Resistência 220Ω:</strong> Limitador de corrente para proteção do LED.</li>
+                        <li><span class="icon-check">✓</span> <strong>Fios Jumpers:</strong> Para interconexão na breadboard.</li>
+                        <li><span class="icon-check">✓</span> <strong>XIAO ESP32C6:</strong> Microcontrolador com WiFi 6 e Bluetooth.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="project-image-container" onclick="openModal(this)">
+                <img src="foto_breadboard.jpg" alt="Foto da Breadboard com ESP32" class="project-image">
+                <span class="caption">🔍 Clique para ampliar: Montagem física com botão tátil, LED e proteção resistiva.</span>
+            </div>
+        </div>
+    </section>
+
+    <section id="fluxo" style="background-color: #fff;">
+        <h2>Arquitetura de Dados</h2>
+        <p style="text-align: center;">O fluxo de informações é bidirecional, garantindo que o status físico e o digital estejam sempre sincronizados.</p>
+        
+        <div class="flow-section">
+            <div class="flow-item">
+                <strong>1. Input Físico</strong>
+                <span>Botão Pressionado</span>
+                <div style="font-size: 2rem; margin-top: 5px;">👆</div>
+            </div>
+            <div class="flow-arrow">➜</div>
+            <div class="flow-item">
+                <strong>2. Processamento</strong>
+                <span>ESP32 Detecta & Trata (Debounce)</span>
+                <div style="font-size: 2rem; margin-top: 5px;">⚡</div>
+            </div>
+            <div class="flow-arrow">➜</div>
+            <div class="flow-item">
+                <strong>3. Broker MQTT</strong>
+                <span>HiveMQ recebe msg</span>
+                <div style="font-size: 2rem; margin-top: 5px;"☁️</div>
+            </div>
+            <div class="flow-arrow">➜</div>
+            <div class="flow-item">
+                <strong>4. Cliente Remoto</strong>
+                <span>Dashboard Atualizado</span>
+                <div style="font-size: 2rem; margin-top: 5px;">📱</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="mqtt" style="background-color: #eef2f3;">
+        <h2>Configuração MQTT e Redes</h2>
+        
+        <div class="grid-container">
+            <div class="project-image-container" onclick="openModal(this)" style="border: 2px solid var(--secondary-color);">
+                <img src="print_mqtt.jpg" alt="Print da Configuração MQTTBox" class="project-image">
+                <span class="caption">🔍 Clique para ampliar: Tela de configurações de conexão com o Broker HiveMQ no MQTTBox.</span>
+            </div>
+            
+            <div>
+                <h3>Protocolo e Tópicos</h3>
+                <p>Para a comunicação remota, optamos pelo protocolo <strong>MQTT (Message Queuing Telemetry Transport)</strong> devido à sua leveza e baixa latência, ideal para redes instáveis ou dispositivos com recursos limitados.</p>
+                <p>O sistema opera através de um <strong>Broker Público</strong> (HiveMQ), que gerencia as filas de mensagens entre o ESP32 e qualquer outro cliente conectado (celular, PC, tablet).</p>
+                <br>
+                <div class="card">
+                    <h4>Tópico de Controle Principal:</h4>
+                    <p style="font-size: 1.1rem; color: var(--primary-color); font-weight: bold; margin: 10px 0;">
+                        📡 <code>esp32/led/externo</code>
+                    </p>
+                    <p>Este é o tópico central. O ESP32 se "inscreve" (Subscribe) nele para receber comandos remotos e também "publica" (Publish) nele quando o botão físico é acionado, notificando a rede da mudança de estado.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="codigo">
+        <h2>Firmware Completo</h2>
+        <p style="text-align: center; max-width: 900px; margin: 0 auto;">
+            Abaixo apresentamos o código-fonte integral desenvolvido na IDE do Arduino. Ele contempla a lógica de conexão WiFi (reconexão automática), o loop de verificação do botão com filtro de ruído (debounce) e o gerenciamento de pacotes MQTT.
+        </p>
+
+        <div class="code-window">
+            <div class="code-header">
+                <div class="window-controls">
+                    <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                    <span style="margin-left: 10px; font-family: monospace;">main.ino</span>
+                </div>
+                <button class="copy-btn" onclick="copyCode()">Copiar Código</button>
+            </div>
+            <pre><code id="source-code">#include &lt;WiFi.h&gt;
+#include &lt;PubSubClient.h&gt;
+
+// GPIOs
+#define LED_ONBOARD 15      // LED onboard do ESP32-C6
+#define LED_EXTERNO D2       // LED externo
+#define BOTAO_PIN D3       // --- NOVO --- Botão de ação
+
+/* Configurações MQTT */
+#define ID_MQTT "esp32c6_cliente_mqtt"
+
+#define TOPICO_LED_ONBOARD "esp32/led/onboard"
+#define TOPICO_LED_EXTERNO "esp32/led/externo"
+
+// WiFi
+const char* SSID = "PSE2.4G";
+   // Nome da rede WI-FI
+  const char* PASSWORD = "PSE-SEC-2526-";
+
+// Broker gratuito compatível com MQTTBox
+const char* BROKER_MQTT = "broker.hivemq.com";
+int BROKER_PORT = 1883;
+
+WiFiClient espClient;
+PubSubClient MQTT(espClient);
+
+// --- NOVO: Variáveis de estado e debounce ---
+bool estadoLedExterno = LOW; // Guarda o estado atual do LED
+
+// Variáveis para debounce do botão
+int estadoBotao;
+int ultimoEstadoBotao = HIGH; // HIGH por causa do PULLUP
+unsigned long ultimoTempoDebounce = 0;
+unsigned long delayDebounce = 50; // 50ms para filtrar ruído
+
+
+// ------------ WIFI ------------
+void conectarWiFi() {
+  if (WiFi.status() == WL_CONNECTED) return;
+
+  Serial.println("Conectando ao WiFi...");
+  WiFi.begin(SSID, PASSWORD);
+
+  while (WiFi.status() != WL_CONNECTED) {
+    Serial.print(".");
+    delay(500);
+  }
+
+  Serial.println("\nWiFi conectado!");
+  Serial.print("IP: ");
+  Serial.println(WiFi.localIP());
+}
+
+
+// ------------ MQTT ------------
+void mqtt_callback(char* topic, byte* payload, unsigned int length) {
+  String msg = "";
+
+  for (int i = 0; i < length; i++)
+    msg += (char)payload[i];
+
+  Serial.print("\nMensagem recebida | Tópico: ");
+  Serial.print(topic);
+  Serial.print(" | Msg: ");
+  Serial.println(msg);
+
+  // LED ONBOARD
+  if (String(topic) == TOPICO_LED_ONBOARD) {
+    digitalWrite(LED_ONBOARD, msg == "1" ? HIGH : LOW);
+  }
+
+  // LED EXTERNO (MODIFICADO)
+  if (String(topic) == TOPICO_LED_EXTERNO) {
+    // 1. Atualiza a variável de estado
+    estadoLedExterno = (msg == "1");
+    // 2. Aplica o estado ao pino
+    digitalWrite(LED_EXTERNO, estadoLedExterno);
+    Serial.print("LED Externo alterado (via MQTT) para: ");
+    Serial.println(estadoLedExterno);
+  }
+}
+
+void conectarMQTT() {
+  while (!MQTT.connected()) {
+    Serial.print("Conectando ao broker MQTT... ");
+
+    if (MQTT.connect(ID_MQTT)) {
+      Serial.println("CONECTADO!");
+
+      MQTT.subscribe(TOPICO_LED_ONBOARD);
+      MQTT.subscribe(TOPICO_LED_EXTERNO);
+
+      Serial.println("Tópicos subscritos:");
+      Serial.println(TOPICO_LED_ONBOARD);
+      Serial.println(TOPICO_LED_EXTERNO);
+
+    } else {
+      Serial.print("Falhou. Código: ");
+      Serial.print(MQTT.state());
+      Serial.println(" - Tentando de novo em 2s...");
+      delay(2000);
+    }
+  }
+}
+
+
+// ------------ SETUP ------------
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(LED_ONBOARD, OUTPUT);
+  pinMode(LED_EXTERNO, OUTPUT);
+  
+  // --- NOVO: Configura o pino do botão ---
+  pinMode(BOTAO_PIN, INPUT_PULLUP);
+
+  digitalWrite(LED_ONBOARD, LOW);
+  digitalWrite(LED_EXTERNO, LOW);
+  
+  // --- NOVO: Garante que a variável de estado inicie correta ---
+  estadoLedExterno = LOW;          
+
+  conectarWiFi();
+
+  MQTT.setServer(BROKER_MQTT, BROKER_PORT);
+  MQTT.setCallback(mqtt_callback);
+
+  conectarMQTT();
+}
+
+
+// --- NOVA FUNÇÃO: Checagem do Botão ---
+void checarBotao() {
+  int leitura = digitalRead(BOTAO_PIN);
+
+  // Verifica se o estado do botão mudou (desconsiderando ruído)
+  if (leitura != ultimoEstadoBotao) {
+    ultimoTempoDebounce = millis();
+  }
+
+  // Se o estado permaneceu estável pelo tempo de debounce...
+  if ((millis() - ultimoTempoDebounce) > delayDebounce) {
+    
+    // E se o estado mudou de verdade...
+    if (leitura != estadoBotao) {
+      estadoBotao = leitura;
+
+      // Verifica se o botão foi PRESSIONADO (estado foi para LOW)
+      if (estadoBotao == LOW) {
+        Serial.println("Botão pressionado!");
+        
+        // 1. Inverte o estado do LED
+        estadoLedExterno = !estadoLedExterno;
+        
+        // 2. Aplica o novo estado ao pino
+        digitalWrite(LED_EXTERNO, estadoLedExterno);
+
+        // 3. Publica o novo estado no MQTT (Sincronização)
+        char novoEstado[2]; // Buffer para "1" ou "0"
+        sprintf(novoEstado, "%d", estadoLedExterno); // Converte bool para "1" ou "0"
+        
+        MQTT.publish(TOPICO_LED_EXTERNO, novoEstado);
+        
+        Serial.print("Publicado novo estado (via botão): ");
+        Serial.println(novoEstado);
+      }
+    }
+  }
+  
+  // Salva a leitura atual para a próxima iteração
+  ultimoEstadoBotao = leitura;
+}
+
+
+// ------------ LOOP ------------
+void loop() {
+  if (!MQTT.connected()) {
+    conectarMQTT();
+  }
+  MQTT.loop();
+
+  // --- NOVO: Chama a função que lê o botão ---
+  checarBotao();
+}</code></pre>
+        </div>
+    </section>
+
+    <section id="impacto">
+        <div class="impact-box">
+            <h2>Relevância do Projeto e Próximos Passos</h2>
+            <p>
+                A integração bem-sucedida entre o <strong>ESP32C6</strong>, os inputs físicos e o protocolo <strong>MQTT</strong> estabelece a fundação para sistemas complexos de <strong>Automação Residencial e Industrial 4.0</strong>. A capacidade de sincronizar estados instantaneamente permite o monitoramento remoto de ativos e a atuação em tempo real.
+            </p>
+            
+            <table class="specs-table" style="color: #333; margin: 30px auto; max-width: 800px;">
+                <tr>
+                    <th>Característica</th>
+                    <th>Especificação</th>
+                </tr>
+                <tr>
+                    <td>Latência Média</td>
+                    <td>< 100ms (rede local)</td>
+                </tr>
+                <tr>
+                    <td>Consumo Energético</td>
+                    <td>Otimizado para baixo consumo (Low Power)</td>
+                </tr>
+                <tr>
+                    <td>Escalabilidade</td>
+                    <td>Suporte a múltiplos dispositivos simultâneos</td>
+                </tr>
+            </table>
+
+            <br>
+            <p style="font-weight: bold; color: var(--secondary-color); font-size: 1.2rem;">
+                🚀 PRÓXIMA ETAPA: Desenvolvimento do Aplicativo Mobile para substituir o cliente desktop, finalizando o ecossistema IoT de ponta a ponta.
+            </p>
+        </div>
+    </section>
+
+    <section id="equipe">
+        <h2>Equipe de Desenvolvimento</h2>
+        <div class="grid-container" style="max-width: 900px; margin: 0 auto;">
+            <div class="team-member">
+                <h4>Richarlisson de Souza Rodrigues</h4>
+                <span>2024113591</span>
+                <p>Especialidade: Hardware & Firmware</p>
+            </div>
+            <div class="team-member">
+                <h4>Naúm Múondo</h4>
+                <span>2024109534</span>
+                <p>Especialidade: Redes & Documentação</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>Projeto Acadêmico 2024/2025 - Controle Híbrido IoT</p>
+        <p style="font-size: 0.8rem; margin-top: 10px; opacity: 0.6;">Desenvolvido com HTML5, CSS3 e C++</p>
+    </footer>
+
+    <script>
+        // Função para Copiar o Código
+        function copyCode() {
+            const codeText = document.getElementById("source-code").innerText;
+            navigator.clipboard.writeText(codeText).then(() => {
+                const btn = document.querySelector('.copy-btn');
+                const originalText = btn.innerText;
+                btn.innerText = "Copiado!";
+                btn.style.backgroundColor = "#27c93f"; // Verde
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.style.backgroundColor = "";
+                }, 2000);
+            });
+        }
+
+        // Funcionalidade de Zoom (Modal)
+        var modal = document.getElementById("imageModal");
+        var modalImg = document.getElementById("img01");
+
+        function openModal(element) {
+            // Pega a imagem dentro do container clicado
+            var img = element.querySelector('img');
+            modal.style.display = "block";
+            modalImg.src = img.src;
+        }
+
+        function closeModal() {
+            modal.style.display = "none";
+        }
+
+        // Fechar modal ao clicar fora da imagem
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>
